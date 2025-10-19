@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>코어인프라 | 인터랙티브 전략 대시보드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Corporate Calm -->
+    <!-- Application Structure Plan: 보고서의 선형 구조를 탈피하여, 사용자가 핵심 정보를 빠르게 파악하고 관심 분야를 깊이 탐색할 수 있는 대시보드 형태로 설계했습니다. '종합 대시보드'에서 전체적인 요약을 제공하고, '상세 분석' 탭을 통해 SWOT, 3C, STP 등 각 프레임워크를 심도 있게 살펴볼 수 있는 구조입니다. 이러한 비선형적 탐색 방식은 의사결정권자가 필요한 정보에 신속하게 접근할 수 있도록 하여 사용성을 극대화합니다. -->
+    <!-- Visualization & Content Choices: 텍스트 기반의 정성적 데이터를 효과적으로 전달하기 위해, 전통적인 차트 대신 아이콘, 카드, 인터랙티브 그리드 등 시각적 요소를 적극 활용했습니다. 예를 들어, SWOT 분석은 2x2 그리드로, 3C는 아이콘 카드로 시각화하여 직관성을 높였습니다. 유일한 정량적 시각화인 마케팅 전략 도넛 차트는 제안된 전략들의 중요도 배분을 한눈에 보여주어 빠른 이해를 돕습니다. 모든 요소는 사용자의 상호작용(클릭, 호버)에 반응하도록 설계하여 탐색의 재미와 몰입도를 높였습니다. Chart.js는 전략 비중 차트에만 제한적으로 사용하여 명확한 목적을 달성했습니다. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f8f9fa; /* Light gray background */
+        }
+        .nav-link {
+            transition: all 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active, .nav-link:hover {
+            border-bottom-color: #3b82f6; /* Blue-500 */
+            color: #1e3a8a; /* Blue-800 */
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .swot-grid > div {
+            border: 1px solid #e5e7eb;
+        }
+        .chart-container {
+            position: relative; 
+            width: 100%; 
+            max-width: 400px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-blue-700">COREINFRA</span>
+                    <span class="ml-3 text-xl font-medium text-gray-600">Interactive Strategy Dashboard</span>
+                </div>
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#dashboard" data-target="dashboard" class="nav-link active font-semibold text-blue-600">종합 대시보드</a>
+                    <a href="#swot" data-target="swot" class="nav-link font-semibold text-gray-600">SWOT 분석</a>
+                    <a href="#3c" data-target="3c" class="nav-link font-semibold text-gray-600">3C 분석</a>
+                    <a href="#stp" data-target="stp" class="nav-link font-semibold text-gray-600">STP & 5W1H</a>
+                    <a href="#strategy" data-target="strategy" class="nav-link font-semibold text-gray-600">마케팅 전략</a>
+                </nav>
+                <div class="md:hidden">
+                    <select id="mobile-nav" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                        <option value="dashboard">종합 대시보드</option>
+                        <option value="swot">SWOT 분석</option>
+                        <option value="3c">3C 분석</option>
+                        <option value="stp">STP & 5W1H</option>
+                        <option value="strategy">마케팅 전략</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section active">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">코어인프라 비즈니스 현황 및 전략 요약</h1>
+                <p class="text-lg text-gray-600">핵심 분석 내용을 요약하여 제공합니다. 상세 내용은 각 탭에서 확인하세요.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Positioning -->
+                <div class="card p-6 lg:col-span-2">
+                    <h3 class="font-bold text-xl mb-3 text-blue-700">Core Positioning</h3>
+                    <p class="text-lg leading-relaxed">"코어인프라는 복잡하고 다양한 벤더 제품을 통합하여 <span class="font-bold text-blue-600">최적의 안정성과 비용 효율성을 보장</span>하는 IT 통합 솔루션 전문 파트너입니다."</p>
+                </div>
+                <!-- Marketing Strategy Chart -->
+                <div class="card p-6 row-span-2">
+                    <h3 class="font-bold text-xl mb-3 text-blue-700 text-center">전략적 마케팅 집중 분야</h3>
+                     <p class="text-center text-gray-500 mb-4">제안된 4대 마케팅 전략의 중요도 배분입니다.</p>
+                    <div class="chart-container">
+                        <canvas id="strategyChart"></canvas>
+                    </div>
+                </div>
+                <!-- Key Strength -->
+                <div class="card p-6">
+                    <h3 class="font-bold text-xl mb-3 text-green-600">Key Strength</h3>
+                    <p class="text-lg"><strong>통합 서비스 역량:</strong> IT 컨설팅부터 네트워크, 보안, 영상 관제까지 원스톱 솔루션 제공이 가장 큰 강점입니다.</p>
+                </div>
+                <!-- Key Opportunity -->
+                <div class="card p-6">
+                    <h3 class="font-bold text-xl mb-3 text-yellow-600">Key Opportunity</h3>
+                    <p class="text-lg"><strong>클라우드 & 보안 시장 성장:</strong> 지속적으로 성장하는 클라우드 및 보안 시장은 NI 역량을 확장할 핵심 기회입니다.</p>
+                </div>
+                 <!-- Key Target -->
+                <div class="card p-6 lg:col-span-2">
+                    <h3 class="font-bold text-xl mb-3 text-purple-600">Primary Target Market</h3>
+                    <p class="text-lg"><strong>'영상통합관제'와 '보안 강화'</strong> 시장을 주력 타겟으로 설정하여 경쟁 우위가 명확한 틈새시장을 공략하고, NI 경험을 바탕으로 **'프라이빗 클라우드 구축'**을 고민하는 중견기업에 집중합니다.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SWOT Section -->
+        <section id="swot" class="content-section">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">SWOT 분석</h1>
+                <p class="text-lg text-gray-600">코어인프라의 내부 역량과 외부 환경 요인을 분석합니다.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-0 swot-grid rounded-lg overflow-hidden shadow-lg bg-white">
+                <div class="p-6 bg-green-50">
+                    <h2 class="text-2xl font-bold text-green-700 mb-4">강점 (Strength)</h2>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li><strong>통합 서비스 역량:</strong> IT 컨설팅, NI, 보안, 영상 관제 등 토탈 솔루션 제공</li>
+                        <li><strong>글로벌 파트너십:</strong> CISCO 등 다수 글로벌 벤더 솔루션 취급 전문성</li>
+                        <li><strong>전문 엔지니어 기반:</strong> 풍부한 경험 기반의 체계적, 과학적 컨설팅</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-red-50">
+                    <h2 class="text-2xl font-bold text-red-700 mb-4">약점 (Weakness)</h2>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li><strong>브랜드 인지도:</strong> 대형 SI 대비 낮은 시장 인지도 및 가시성</li>
+                        <li><strong>신기술 전문성 강조 부족:</strong> 클라우드 네이티브, AI 인프라 등 최신 트렌드 솔루션 강조 미흡</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-yellow-50">
+                    <h2 class="text-2xl font-bold text-yellow-700 mb-4">기회 (Opportunity)</h2>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li><strong>클라우드/하이브리드 시장 성장:</strong> 프라이빗 클라우드 수요 증가</li>
+                        <li><strong>차세대 보안 위협 증가:</strong> 지능화된 사이버 위협 대응 솔루션 수요 폭발</li>
+                    </ul>
+                </div>
+                <div class="p-6 bg-gray-100">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4">위협 (Threat)</h2>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li><strong>경쟁 심화:</strong> 대형 SI 및 통신사와의 엔드-투-엔드 서비스 경쟁</li>
+                        <li><strong>기술의 급격한 변화:</strong> AI, 엣지 컴퓨팅 등 신기술 대응을 위한 지속적 투자 압박</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3C Section -->
+        <section id="3c" class="content-section">
+             <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">3C 분석</h1>
+                <p class="text-lg text-gray-600">고객, 경쟁사, 자사 분석을 통해 시장 내 위치를 파악합니다.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="card p-6 text-center">
+                    <div class="text-5xl mb-4">👥</div>
+                    <h2 class="text-2xl font-bold mb-3">Customer (고객)</h2>
+                    <p class="text-left"><strong>핵심 고객:</strong> IT 인프라 신규/교체, 보안/관제 시스템이 필요한 공공기관 및 중견/대기업.</p>
+                    <p class="mt-2 text-left"><strong>주요 니즈:</strong> 안정성, 비용 효율성, 전문 엔지니어의 체계적 지원.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <div class="text-5xl mb-4">⚔️</div>
+                    <h2 class="text-2xl font-bold mb-3">Competitor (경쟁사)</h2>
+                     <p class="text-left"><strong>주요 경쟁사:</strong> 중소 NI/SI 전문업체 및 대기업 계열 SI/통신사.</p>
+                    <p class="mt-2 text-left"><strong>차별화 전략:</strong> 전문성과 신속한 대응, 맞춤형 서비스와 유연성 강조.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <div class="text-5xl mb-4">🏢</div>
+                    <h2 class="text-2xl font-bold mb-3">Company (자사)</h2>
+                    <p class="text-left"><strong>핵심 역량:</strong> 글로벌 벤더 기술력과 자사 엔지니어링 노하우의 결합.</p>
+                    <p class="mt-2 text-left"><strong>강조점:</strong> 단순 제품 판매자가 아닌 '솔루션을 제공하는 파트너'로 포지셔닝.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- STP & 5W1H Section -->
+        <section id="stp" class="content-section">
+             <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">STP & 5W1H 분석</h1>
+                <p class="text-lg text-gray-600">시장 공략을 위한 전략적 접근과 비즈니스의 근본을 정의합니다.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="card p-6">
+                    <h2 class="text-2xl font-bold mb-4">STP 분석</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-semibold text-lg text-blue-600">Segmentation (시장 세분화)</h3>
+                            <p>네트워크/인프라 구축, 보안 강화, 특수 솔루션(영상관제), IT 최적화 컨설팅 시장으로 세분화.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg text-blue-600">Targeting (타겟팅)</h3>
+                            <p>경쟁 우위가 명확한 '영상통합관제' 및 '보안 강화' 시장과 '프라이빗 클라우드 구축' 수요가 있는 중견기업을 주력 타겟으로 선정.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg text-blue-600">Positioning (포지셔닝)</h3>
+                            <p>다양한 벤더 제품을 통합하여 안정성과 비용 효율성을 보장하는 'IT 통합 솔루션 전문 파트너'.</p>
+                        </div>
+                    </div>
+                </div>
+                 <div class="card p-6">
+                    <h2 class="text-2xl font-bold mb-4">5W1H 분석</h2>
+                    <ul class="space-y-3">
+                        <li><strong><span class="font-semibold text-blue-600">Who:</span></strong> 전문 지식과 경험을 가진 IT 컨설턴트 및 엔지니어 팀</li>
+                        <li><strong><span class="font-semibold text-blue-600">What:</span></strong> 최적화된 IT 통합 솔루션 및 컨설팅</li>
+                        <li><strong><span class="font-semibold text-blue-600">When:</span></strong> 인프라 도입/교체, 보안 위협 대응, 업무 환경 변화 시</li>
+                        <li><strong><span class="font-semibold text-blue-600">Where:</span></strong> 대한민국 내 공공기관, 일반 기업, 연구소 등</li>
+                        <li><strong><span class="font-semibold text-blue-600">Why:</span></strong> 최적의 비용 절감 및 안정적 전산 환경 구축을 보장하기 위해</li>
+                        <li><strong><span class="font-semibold text-blue-600">How:</span></strong> 글로벌 벤더 제품 기반의 토탈 솔루션 형태로 제공</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategy Section -->
+        <section id="strategy" class="content-section">
+             <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold mb-2">마케팅 전략 제언</h1>
+                <p class="text-lg text-gray-600">분석을 바탕으로 도출된 4가지 핵심 마케팅 전략입니다.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold mb-3">1. '전문성' 기반 콘텐츠 마케팅 강화</h2>
+                    <p>차세대 보안 로드맵, HCI 솔루션 등 기술 백서 및 블로그를 통해 전문성을 입증하고 잠재 고객을 유치합니다. NI 경험을 '클라우드 마이그레이션의 핵심'으로 포지셔닝합니다.</p>
+                </div>
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold mb-3">2. 틈새시장 '영상통합관제' 집중 공략</h2>
+                    <p>경쟁사 대비 차별화된 '영상/음향/네트워크/인테리어 통합 구축' 역량을 강조하여, 복잡성이 높은 공공기관 및 산업 관제 센터 시장을 집중 공략합니다.</p>
+                </div>
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold mb-3">3. '신뢰' 기반 성공 사례 마케팅</h2>
+                    <p>낮은 브랜드 인지도를 극복하기 위해, '네트워크 장애율 X% 감소' 등 구체적인 성과를 담은 성공 사례를 웹사이트 전면에 배치하고 고객 후기를 확보하여 신뢰도를 높입니다.</p>
+                </div>
+                <div class="card p-6">
+                    <h2 class="text-xl font-bold mb-3">4. 파트너사와의 공동 마케팅</h2>
+                    <p>CISCO, Alcatel-Lucent 등 글로벌 벤더사와 공동 웨비나 또는 솔루션 데모를 진행하여, 자사 기술 수준이 글로벌 기준에 부합함을 간접적으로 홍보합니다.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white mt-12 border-t">
+        <div class="container mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+            <p>&copy; 2025 COREINFRA Interactive Strategy Dashboard. All Rights Reserved.</p>
+             <p class="text-sm mt-1">This report was generated based on public information for strategic analysis purposes.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const mobileNav = document.getElementById('mobile-nav');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            const setActiveLink = (targetId) => {
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.target === targetId);
+                });
+            };
+
+            const showSection = (targetId) => {
+                contentSections.forEach(section => {
+                    section.classList.toggle('active', section.id === targetId);
+                });
+                setActiveLink(targetId);
+                if (mobileNav.value !== targetId) {
+                    mobileNav.value = targetId;
+                }
+            };
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.dataset.target;
+                    showSection(targetId);
+                    window.location.hash = targetId;
+                });
+            });
+            
+            mobileNav.addEventListener('change', function() {
+                const targetId = this.value;
+                showSection(targetId);
+                window.location.hash = targetId;
+            });
+
+            const handleHashChange = () => {
+                const hash = window.location.hash.substring(1) || 'dashboard';
+                showSection(hash);
+            };
+
+            window.addEventListener('hashchange', handleHashChange);
+            handleHashChange(); // Initial load
+
+            // Chart.js Doughnut Chart
+            const ctx = document.getElementById('strategyChart').getContext('2d');
+            const strategyChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['콘텐츠 마케팅', '틈새시장 공략', '성공사례/신뢰 구축', '파트너십 마케팅'],
+                    datasets: [{
+                        label: '전략 중요도',
+                        data: [35, 30, 20, 15],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)', // blue-500
+                            'rgba(16, 185, 129, 0.8)', // emerald-500
+                            'rgba(239, 68, 68, 0.8)', // red-500
+                            'rgba(139, 92, 246, 0.8)', // violet-500
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(139, 92, 246, 1)',
+                        ],
+                        borderWidth: 1,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
